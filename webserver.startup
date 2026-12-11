@@ -1,0 +1,42 @@
+#!/bin/sh
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.27.10.2/24 dev eth0
+ip route replace default via 10.27.10.1
+
+# Configure DNS
+echo "nameserver 10.27.10.53" > /etc/resolv.conf
+echo "nameserver 10.27.20.1" >> /etc/resolv.conf
+echo "options timeout:1 attempts:2" >> /etc/resolv.conf
+
+echo "Webserver configured: 10.27.10.2/24"
+
+# SSL certs for HTTPS
+mkdir -p /etc/nginx/certs
+openssl req -x509 -newkey rsa:3072 -nodes \
+  -keyout /etc/nginx/certs/server.key \
+  -out /etc/nginx/certs/server.crt \
+  -days 365 -sha384 \
+  -subj "/CN=webserver.kathara.lab" \
+  -addext "subjectAltName=DNS:webserver.kathara.lab,IP:10.27.10.2" 2>/dev/null
+chmod 600 /etc/nginx/certs/server.key
+cp /etc/nginx/certs/server.crt /shared/webserver-pqc.crt
+
+# HTTPS config
+cat > /etc/nginx/conf.d/pqc.conf << 'CONF'
+server {
+    listen 443 ssl;
+    server_name webserver.kathara.lab;
+    ssl_certificate /etc/nginx/certs/server.crt;
+    ssl_certificate_key /etc/nginx/certs/server.key;
+    ssl_protocols TLSv1.3;
+    ssl_ecdh_curve X25519MLKEM768:X25519;
+    ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384;
+    location / {
+        default_type text/plain;
+        return 200 "Quantum-Resistant HTTPS";
+    }
+}
+CONF
+
+nginx

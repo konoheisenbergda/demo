@@ -1,0 +1,16 @@
+#!/bin/sh
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.2.20.2/24 dev eth0 
+ip route replace default via 10.2.20.2
+
+# Configure DNS
+echo "nameserver 8.8.8.8" > /etc/resolv.conf # DNS server
+echo "nameserver 1.1.1.1" >> /etc/resolv.conf # DNS server
+#echo "nameserver 8.8.8.8"   >> /etc/resolv.conf
+#echo "nameserver 1.1.1.1"   >> /etc/resolv.conf
+echo "options timeout:1 attempts:2" >> /etc/resolv.conf
+
+echo "Usermachine: 10.2.20.2/24, VLAN 20, GW 10.27.20.2"
+
+DISPLAY=:1 xfce4-terminal &
